@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CostSmart — โปรแกรมวิเคราะห์ต้นทุนและตั้งราคาขาย</title>
+    <!-- Google Fonts: Sarabun & Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- html2pdf.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                        heading: ['Prompt', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+        }
+        h1, h2, h3, .font-heading {
+            font-family: 'Prompt', sans-serif;
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        .step-panel {
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Balanced 2-Column Grid for Tab 4 Summary */
+        .summary-grid-2col {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+        @media (min-width: 900px) {
+            .summary-grid-2col {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ========================================================= -->
+    <!-- 1. HEADER & ACTION BAR -->
+    <!-- ========================================================= -->
+    <header class="bg-white border-b border-slate-200 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-4 space-y-4">
+            <!-- Top Row: Brand & Action Buttons -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center text-white shadow-sm shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-800 leading-tight font-heading">
+                            CostSmart — โปรแกรมวิเคราะห์ต้นทุนและตั้งราคาขาย
+                        </h1>
+                        <p class="text-xs sm:text-sm text-slate-500">
+                            สื่อการสอนวิชาการงานอาชีพ (งานธุรกิจ) • บันทึกข้อมูลอัตโนมัติ
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Dropdown โหลดโจทย์ตัวอย่าง -->
+                    <div class="relative" id="presetDropdownWrapper">
+                        <button type="button" id="btnPresetDropdown" onclick="togglePresetMenu()"
+                            class="inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-heading font-semibold text-sm rounded-xl px-3.5 py-2.5 border border-indigo-200 transition">
+                            <span>📂 โหลดโจทย์ตัวอย่าง</span>
+                            <svg id="presetChevron" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+                        <div id="presetMenu" class="hidden absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-40">
+                            <div class="px-3.5 py-1.5 text-[11px] font-semibold text-slate-400 border-b border-slate-100">เลือกเมนูตัวอย่างจากใบงาน</div>
+                            <button type="button" onclick="loadPreset('omelette')"
+                                class="w-full text-left px-3.5 py-2.5 text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-800 flex items-center gap-2 transition">
+                                <span>🍳</span>
+                                <div>
+                                    <div class="font-semibold">ข้าวไข่เจียวใจฟู</div>
+                                    <div class="text-[11px] text-slate-400">ผลิต 30 ถ้วย • กำไร 50%</div>
+                                </div>
+                            </button>
+                            <button type="button" onclick="loadPreset('fries')"
+                                class="w-full text-left px-3.5 py-2.5 text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-800 flex items-center gap-2 transition">
+                                <span>🍟</span>
+                                <div>
+                                    <div class="font-semibold">เฟรนช์ฟรายส์กร๊อบกรอบ</div>
+                                    <div class="text-[11px] text-slate-400">ผลิต 10 ถ้วย • กำไร 40%</div>
+                                </div>
+                            </button>
+                            <button type="button" onclick="loadPreset('meatball')"
+                                class="w-full text-left px-3.5 py-2.5 text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-800 flex items-center gap-2 transition">
+                                <span>🍢</span>
+                                <div>
+                                    <div class="font-semibold">ลูกชิ้นทอดน้ำจิ้มเด็ด</div>
+                                    <div class="text-[11px] text-slate-400">ผลิต 25 ไม้ • กำไร 40%</div>
+                                </div>
+                            </button>
+                            <button type="button" onclick="loadPreset('yum')"
+                                class="w-full text-left px-3.5 py-2.5 text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-800 flex items-center gap-2 transition">
+                                <span>🍜</span>
+                                <div>
+                                    <div class="font-semibold">ยำมาม่ารวมมิตร</div>
+                                    <div class="text-[11px] text-slate-400">ผลิต 15 ถ้วย • กำไร 45%</div>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ปุ่มรีเซ็ต -->
+                    <button type="button" id="btnReset"
+                        class="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 font-heading font-medium text-sm rounded-xl px-3.5 py-2.5 border border-rose-200 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                        <span>รีเซ็ต</span>
+                    </button>
+
+                    <!-- ปุ่มดาวน์โหลด PDF -->
+                    <button type="button" id="btnExportPdf" onclick="exportFullPDF()"
+                        class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white font-heading font-semibold text-sm rounded-xl px-4 py-2.5 shadow-sm transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        <span id="pdfBtnText">ดาวน์โหลด PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Basic Info Inputs -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div>
+                    <label for="productName" class="block text-xs font-semibold text-slate-500 mb-1">ชื่อสินค้า / บริการ</label>
+                    <input type="text" id="productName" placeholder="เช่น ข้าวไข่เจียวใจฟู..."
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label for="groupName" class="block text-xs font-semibold text-slate-500 mb-1">กลุ่มที่ / ชื่อผู้จัดทำ</label>
+                    <input type="text" id="groupName" placeholder="เช่น กลุ่มที่ 1"
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label for="classLevel" class="block text-xs font-semibold text-slate-500 mb-1">ระดับชั้น</label>
+                    <input type="text" id="classLevel" placeholder="เช่น ม.5/1"
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- 2. STICKY REAL-TIME SUMMARY CARDS (4 CARDS) -->
+    <!-- ========================================================= -->
+    <div class="sticky top-0 z-30 bg-slate-50/95 backdrop-blur-sm border-b border-slate-200 shadow-xs">
+        <div class="max-w-6xl mx-auto px-4 py-2.5 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <!-- 1. Variable Cost (Blue) -->
+            <div onclick="switchStep(1)" class="bg-blue-50 border border-blue-200 rounded-xl p-3 cursor-pointer hover:bg-blue-100/70 transition">
+                <div class="flex items-center justify-between text-xs font-semibold text-blue-700">
+                    <span>ต้นทุนผันแปร (A)</span>
+                    <span id="livePctA" class="bg-white/80 px-1.5 py-0.5 rounded text-[11px]">0%</span>
+                </div>
+                <div class="text-lg sm:text-xl font-bold text-blue-900 font-heading mt-0.5">
+                    <span id="liveTotalA">0.00</span> <span class="text-xs font-normal">บาท</span>
+                </div>
+            </div>
+            <!-- 2. Fixed Cost (Amber) -->
+            <div onclick="switchStep(2)" class="bg-amber-50 border border-amber-200 rounded-xl p-3 cursor-pointer hover:bg-amber-100/70 transition">
+                <div class="flex items-center justify-between text-xs font-semibold text-amber-700">
+                    <span>ต้นทุนคงที่ (B)</span>
+                    <span id="livePctB" class="bg-white/80 px-1.5 py-0.5 rounded text-[11px]">0%</span>
+                </div>
+                <div class="text-lg sm:text-xl font-bold text-amber-900 font-heading mt-0.5">
+                    <span id="liveTotalB">0.00</span> <span class="text-xs font-normal">บาท</span>
+                </div>
+            </div>
+            <!-- 3. Hidden Cost & Labor (Purple) -->
+            <div onclick="switchStep(3)" class="bg-purple-50 border border-purple-200 rounded-xl p-3 cursor-pointer hover:bg-purple-100/70 transition">
+                <div class="flex items-center justify-between text-xs font-semibold text-purple-700">
+                    <span>ต้นทุนแฝงและค่าแรง (C)</span>
+                    <span id="livePctC" class="bg-white/80 px-1.5 py-0.5 rounded text-[11px]">0%</span>
+                </div>
+                <div class="text-lg sm:text-xl font-bold text-purple-900 font-heading mt-0.5">
+                    <span id="liveTotalC">0.00</span> <span class="text-xs font-normal">บาท</span>
+                </div>
+            </div>
+            <!-- 4. Total Cost (Emerald) -->
+            <div onclick="switchStep(4)" class="bg-emerald-600 text-white rounded-xl p-3 cursor-pointer hover:bg-emerald-700 transition shadow-xs">
+                <div class="flex items-center justify-between text-xs font-medium text-emerald-100">
+                    <span>ต้นทุนรวมทั้งหมด (D)</span>
+                    <span class="bg-emerald-700/80 px-1.5 py-0.5 rounded text-[11px]">100%</span>
+                </div>
+                <div class="text-lg sm:text-xl font-bold font-heading mt-0.5">
+                    <span id="liveTotalD">0.00</span> <span class="text-xs font-normal text-emerald-100">บาท</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MAIN CONTENT -->
+    <!-- ========================================================= -->
+    <main class="max-w-6xl w-full mx-auto px-4 py-5 flex-1 space-y-5">
+
+        <!-- 3. Navigation Tabs (4 Steps) -->
+        <nav class="bg-white rounded-2xl border border-slate-200 p-1.5 grid grid-cols-2 md:grid-cols-4 gap-1.5 shadow-sm" role="tablist">
+            <button type="button" id="tab-1" onclick="switchStep(1)" role="tab"
+                class="step-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-heading font-semibold transition">
+                <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold tab-badge">1</span>
+                <span>ต้นทุนผันแปร (A)</span>
+            </button>
+            <button type="button" id="tab-2" onclick="switchStep(2)" role="tab"
+                class="step-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-heading font-semibold transition">
+                <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold tab-badge">2</span>
+                <span>ต้นทุนคงที่ (B)</span>
+            </button>
+            <button type="button" id="tab-3" onclick="switchStep(3)" role="tab"
+                class="step-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-heading font-semibold transition">
+                <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold tab-badge">3</span>
+                <span>ต้นทุนแฝง/ค่าแรง (C)</span>
+            </button>
+            <button type="button" id="tab-4" onclick="switchStep(4)" role="tab"
+                class="step-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-heading font-semibold transition">
+                <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold tab-badge">4</span>
+                <span>สรุป & ตั้งราคาขาย</span>
+            </button>
+        </nav>
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: VARIABLE COST (A) -->
+        <!-- ========================================================= -->
+        <section id="panel-1" class="step-panel space-y-4">
+            <div class="bg-white rounded-2xl border-2 border-blue-100 shadow-sm overflow-hidden">
+                <div class="bg-blue-50 border-b border-blue-100 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-blue-900 flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-blue-600 text-white inline-flex items-center justify-center text-sm">1</span>
+                            ต้นทุนผันแปร (Variable Cost — A)
+                        </h2>
+                        <p class="text-xs sm:text-sm text-blue-700 mt-0.5">วัตถุดิบและบรรจุภัณฑ์ที่เปลี่ยนแปลงตามจำนวนสินค้าที่ผลิต</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-blue-600 font-medium">รวมต้นทุนผันแปร (A)</div>
+                        <div class="text-xl font-bold text-blue-900 font-heading"><span class="total-a-display">0.00</span> บาท</div>
+                    </div>
+                </div>
+
+                <div class="p-4 sm:p-5">
+                    <!-- Desktop Table Header -->
+                    <div class="hidden md:grid md:grid-cols-12 gap-2.5 px-2 pb-2 text-xs font-bold text-slate-500 border-b border-slate-200">
+                        <div class="col-span-4">รายการวัตถุดิบ / บรรจุภัณฑ์</div>
+                        <div class="col-span-2 text-right">ราคาซื้อ (บาท)</div>
+                        <div class="col-span-2 text-right">ปริมาณที่ได้</div>
+                        <div class="col-span-1 text-right">ราคา/หน่วย</div>
+                        <div class="col-span-1 text-right">ใช้จริง</div>
+                        <div class="col-span-1 text-right">คิดเป็นเงิน</div>
+                        <div class="col-span-1 text-center">ลบ</div>
+                    </div>
+
+                    <!-- Dynamic Variable Rows -->
+                    <div id="variableRows" class="divide-y divide-slate-100"></div>
+
+                    <!-- Add Row & Next Step -->
+                    <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <button type="button" onclick="addVariableRow()"
+                            class="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-heading font-semibold text-sm rounded-xl px-4 py-2.5 border border-blue-200 transition">
+                            <span>+ เพิ่มรายการวัตถุดิบ</span>
+                        </button>
+                        <button type="button" onclick="switchStep(2)"
+                            class="bg-blue-600 hover:bg-blue-700 text-white font-heading font-semibold text-sm rounded-xl px-5 py-2.5 shadow-xs transition">
+                            ถัดไป: ต้นทุนคงที่ (B) →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: FIXED COST (B) -->
+        <!-- ========================================================= -->
+        <section id="panel-2" class="step-panel hidden space-y-4">
+            <div class="bg-white rounded-2xl border-2 border-amber-100 shadow-sm overflow-hidden">
+                <div class="bg-amber-50 border-b border-amber-100 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-amber-900 flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-amber-500 text-white inline-flex items-center justify-center text-sm">2</span>
+                            ต้นทุนคงที่ (Fixed Cost — B)
+                        </h2>
+                        <p class="text-xs sm:text-sm text-amber-700 mt-0.5">ค่าใช้จ่ายที่จ่ายเท่าเดิมไม่ว่าจะผลิตกี่ชิ้น เช่น ค่าเช่าล็อก ค่าแก๊ส</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-amber-700 font-medium">รวมต้นทุนคงที่ (B)</div>
+                        <div class="text-xl font-bold text-amber-900 font-heading"><span class="total-b-display">0.00</span> บาท</div>
+                    </div>
+                </div>
+
+                <div class="p-4 sm:p-5">
+                    <!-- Desktop Table Header -->
+                    <div class="hidden md:grid md:grid-cols-12 gap-3 px-2 pb-2 text-xs font-bold text-slate-500 border-b border-slate-200">
+                        <div class="col-span-5">รายการค่าใช้จ่ายคงที่</div>
+                        <div class="col-span-2 text-right">ราคา/หน่วย (บาท)</div>
+                        <div class="col-span-2 text-right">จำนวน (วัน/รอบ)</div>
+                        <div class="col-span-2 text-right">คิดเป็นเงิน (บาท)</div>
+                        <div class="col-span-1 text-center">ลบ</div>
+                    </div>
+
+                    <!-- Dynamic Fixed Rows -->
+                    <div id="fixedRows" class="divide-y divide-slate-100"></div>
+
+                    <!-- Add Row & Navigation -->
+                    <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <button type="button" onclick="addFixedRow()"
+                            class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-heading font-semibold text-sm rounded-xl px-4 py-2.5 border border-amber-200 transition">
+                            <span>+ เพิ่มรายการต้นทุนคงที่</span>
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="switchStep(1)"
+                                class="bg-white hover:bg-slate-100 text-slate-700 font-heading font-semibold text-sm rounded-xl px-4 py-2.5 border border-slate-200 transition">
+                                ← ย้อนกลับ
+                            </button>
+                            <button type="button" onclick="switchStep(3)"
+                                class="bg-amber-500 hover:bg-amber-600 text-white font-heading font-semibold text-sm rounded-xl px-5 py-2.5 shadow-xs transition">
+                                ถัดไป: ต้นทุนแฝง/ค่าแรง (C) →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: HIDDEN COST & LABOR (C) -->
+        <!-- ========================================================= -->
+        <section id="panel-3" class="step-panel hidden space-y-4">
+            <div class="bg-white rounded-2xl border-2 border-purple-100 shadow-sm overflow-hidden">
+                <div class="bg-purple-50 border-b border-purple-100 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-purple-900 flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-purple-600 text-white inline-flex items-center justify-center text-sm">3</span>
+                            ต้นทุนแฝงและค่าแรงงาน (Hidden Cost — C)
+                        </h2>
+                        <p class="text-xs sm:text-sm text-purple-700 mt-0.5">ค่าแรงงานของตนเองและค่าใช้จ่ายที่มักมองข้าม เช่น ค่าน้ำมัน ค่าน้ำ ค่าไฟ</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-purple-700 font-medium">รวมต้นทุนแฝงและค่าแรง (C)</div>
+                        <div class="text-xl font-bold text-purple-900 font-heading"><span class="total-c-display">0.00</span> บาท</div>
+                    </div>
+                </div>
+
+                <div class="p-4 sm:p-5 space-y-5">
+                    <!-- Labor Calculator Card -->
+                    <div class="bg-purple-50/60 border border-purple-200 rounded-2xl p-4 sm:p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm sm:text-base font-bold text-purple-900">👷 คำนวณค่าแรงงาน (อ้างอิงค่าแรงขั้นต่ำ จ.สุพรรณบุรี)</h3>
+                                <p class="text-xs text-purple-700">ค่าเริ่มต้น 355 บาท/วัน ÷ 8 ชม. ≈ 44.38 บาท/ชม.</p>
+                            </div>
+                            <div class="bg-white border border-purple-200 rounded-xl px-3.5 py-2 text-right">
+                                <div class="text-[11px] text-purple-600 font-semibold">รวมค่าแรงงาน</div>
+                                <div class="text-lg font-bold text-purple-900 font-heading"><span id="totalLaborDisplay">0.00</span> บาท</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <div>
+                                <label for="dailyWage" class="block text-xs font-semibold text-purple-800 mb-1">ค่าแรงขั้นต่ำ (บาท/วัน)</label>
+                                <input type="number" id="dailyWage" min="0" step="1"
+                                    class="w-full bg-white rounded-xl border border-purple-300 px-3 py-2 text-sm font-bold text-purple-900 text-right focus:outline-none focus:ring-2 focus:ring-purple-500">
+                            </div>
+                            <div>
+                                <label for="stdHours" class="block text-xs font-semibold text-purple-800 mb-1">ชั่วโมงทำงานมาตรฐาน (ชม./วัน)</label>
+                                <input type="number" id="stdHours" min="1" step="0.5"
+                                    class="w-full bg-white rounded-xl border border-purple-300 px-3 py-2 text-sm font-bold text-purple-900 text-right focus:outline-none focus:ring-2 focus:ring-purple-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-purple-800 mb-1">อัตราค่าแรงต่อชั่วโมง</label>
+                                <div class="w-full bg-purple-100/70 rounded-xl border border-purple-200 px-3 py-2 text-sm font-bold text-purple-900 text-right">
+                                    <span id="hourlyRateDisplay">44.38</span> บ./ชม.
+                                </div>
+                            </div>
+                            <div>
+                                <label for="workHours" class="block text-xs font-semibold text-purple-800 mb-1">เวลาที่ใช้ผลิตจริง (ชั่วโมง)</label>
+                                <input type="number" id="workHours" min="0" step="0.5"
+                                    class="w-full bg-white rounded-xl border-2 border-purple-400 px-3 py-2 text-sm font-bold text-purple-900 text-right focus:outline-none focus:ring-2 focus:ring-purple-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Other Hidden Costs Table -->
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-slate-800 mb-2">รายการต้นทุนแฝงอื่นๆ (ค่าน้ำมันรถ, ค่าน้ำประปา, น้ำยาล้างจาน ฯลฯ)</h3>
+                        <div class="hidden md:grid md:grid-cols-12 gap-3 px-2 pb-2 text-xs font-bold text-slate-500 border-b border-slate-200">
+                            <div class="col-span-8">รายการต้นทุนแฝง</div>
+                            <div class="col-span-3 text-right">จำนวนเงิน (บาท)</div>
+                            <div class="col-span-1 text-center">ลบ</div>
+                        </div>
+                        <div id="hiddenRows" class="divide-y divide-slate-100"></div>
+                    </div>
+
+                    <!-- Add Row & Navigation -->
+                    <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <button type="button" onclick="addHiddenRow()"
+                            class="inline-flex items-center gap-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 font-heading font-semibold text-sm rounded-xl px-4 py-2.5 border border-purple-200 transition">
+                            <span>+ เพิ่มรายการต้นทุนแฝง</span>
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="switchStep(2)"
+                                class="bg-white hover:bg-slate-100 text-slate-700 font-heading font-semibold text-sm rounded-xl px-4 py-2.5 border border-slate-200 transition">
+                                ← ย้อนกลับ
+                            </button>
+                            <button type="button" onclick="switchStep(4)"
+                                class="bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-semibold text-sm rounded-xl px-5 py-2.5 shadow-xs transition">
+                                ถัดไป: สรุป & ตั้งราคาขาย →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: SUMMARY & PRICING (BALANCED 2-COLUMN LAYOUT) -->
+        <!-- ========================================================= -->
+        <section id="panel-4" class="step-panel hidden space-y-5">
+            <div class="summary-grid-2col">
+                <!-- ==================== LEFT COLUMN ==================== -->
+                <div class="space-y-5 min-w-0">
+                    <!-- 1) Production & Pricing Settings Card -->
+                    <div class="bg-white rounded-2xl border-2 border-emerald-100 shadow-sm overflow-hidden">
+                        <div class="bg-emerald-50 border-b border-emerald-100 px-5 py-4">
+                            <h2 class="text-base sm:text-lg font-bold text-emerald-900 flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white inline-flex items-center justify-center text-sm">4</span>
+                                ตั้งค่าการผลิตและราคาขาย
+                            </h2>
+                            <p class="text-xs sm:text-sm text-emerald-700 mt-0.5">ระบุจำนวนผลิต กำหนดอัตรากำไรที่ต้องการ และตั้งราคาขายจริง</p>
+                        </div>
+
+                        <div class="p-5 space-y-4">
+                            <!-- Yield & Unit -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                                <div>
+                                    <label for="yieldQty" class="block text-xs font-semibold text-slate-600 mb-1">จำนวนสินค้าที่ผลิตได้</label>
+                                    <input type="number" id="yieldQty" min="1" step="1" placeholder="เช่น 30"
+                                        class="w-full bg-white rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-bold text-blue-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                </div>
+                                <div>
+                                    <label for="unitName" class="block text-xs font-semibold text-slate-600 mb-1">หน่วยนับ (เช่น ถ้วย, ไม้, ชิ้น)</label>
+                                    <input type="text" id="unitName" placeholder="ถ้วย / ไม้ / ชิ้น"
+                                        class="w-full bg-white rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                </div>
+                            </div>
+
+                            <!-- Target Margin + Slider & Quick Buttons -->
+                            <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <label for="marginInput" class="text-sm font-bold text-emerald-900">อัตรากำไรที่ต้องการ (%)</label>
+                                    <div class="flex items-center gap-1.5">
+                                        <input type="number" id="marginInput" min="0" max="500" step="1"
+                                            class="w-24 bg-white rounded-xl border border-emerald-300 px-3 py-1.5 text-right font-bold text-emerald-800 text-base focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                        <span class="font-bold text-emerald-800">%</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <input type="range" id="marginSlider" min="0" max="200" step="1" value="50"
+                                        class="w-full accent-emerald-600 cursor-pointer">
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-xs text-emerald-700 font-medium">เลือกเร็ว:</span>
+                                    <button type="button" onclick="setMargin(30)" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold transition">30%</button>
+                                    <button type="button" onclick="setMargin(40)" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold transition">40%</button>
+                                    <button type="button" onclick="setMargin(50)" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold transition">50%</button>
+                                    <button type="button" onclick="setMargin(60)" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold transition">60%</button>
+                                </div>
+                                <div class="pt-2 border-t border-emerald-200/70 flex flex-wrap items-center justify-between gap-2 text-sm">
+                                    <span class="text-emerald-800 font-medium">ราคาขายแนะนำตามสูตร:</span>
+                                    <span class="text-lg font-bold text-emerald-900 font-heading"><span id="recommendedPrice">0.00</span> บาท/<span class="unit-label">หน่วย</span></span>
+                                </div>
+                            </div>
+
+                            <!-- Actual Selling Price -->
+                            <div class="bg-white p-4 rounded-2xl border-2 border-emerald-500 shadow-xs">
+                                <label for="actualPrice" class="block text-sm font-bold text-slate-800 mb-2">
+                                    🏷️ ราคาขายจริงที่กลุ่มตัดสินใจตั้ง (บาท/<span class="unit-label">หน่วย</span>)
+                                </label>
+                                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                                    <input type="number" id="actualPrice" min="0" step="0.5" placeholder="กรอกราคาขายจริง..."
+                                        class="w-full sm:flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-xl font-bold text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <button type="button" id="btnApplyRounded"
+                                        class="w-full sm:w-auto shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-semibold text-xs sm:text-sm rounded-xl px-4 py-3 transition">
+                                        ใช้ราคาปัดเศษ (<span id="btnRoundedVal">0</span> บ.)
+                                    </button>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1.5">ตั้งราคาให้เหมาะสมกับตลาดจริงและสะดวกในการทอนเงิน</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2) SVG Donut Chart Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col items-center justify-center space-y-4">
+                        <h3 class="text-base font-bold text-slate-800 w-full text-center">สัดส่วนโครงสร้างต้นทุนทั้งหมด</h3>
+                        <div class="relative w-48 h-48">
+                            <svg viewBox="0 0 180 180" class="w-full h-full -rotate-90">
+                                <circle cx="90" cy="90" r="68" fill="none" stroke="#e2e8f0" stroke-width="24"></circle>
+                                <circle id="segA" cx="90" cy="90" r="68" fill="none" stroke="#2563eb" stroke-width="24" stroke-dasharray="0 427.26" stroke-dashoffset="0" class="transition-all duration-300"></circle>
+                                <circle id="segB" cx="90" cy="90" r="68" fill="none" stroke="#f59e0b" stroke-width="24" stroke-dasharray="0 427.26" stroke-dashoffset="0" class="transition-all duration-300"></circle>
+                                <circle id="segC" cx="90" cy="90" r="68" fill="none" stroke="#9333ea" stroke-width="24" stroke-dasharray="0 427.26" stroke-dashoffset="0" class="transition-all duration-300"></circle>
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                                <span class="text-xs text-slate-500">ต้นทุนรวม (D)</span>
+                                <span id="donutCenterTotal" class="text-xl font-bold text-slate-800 font-heading">0.00</span>
+                                <span class="text-xs text-slate-400">บาท</span>
+                            </div>
+                        </div>
+                        <div class="w-full space-y-2 text-sm">
+                            <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
+                                <span class="flex items-center gap-2 font-medium text-slate-700"><span class="w-3 h-3 rounded-full bg-blue-600 shrink-0"></span>ต้นทุนผันแปร (A)</span>
+                                <span class="font-bold text-blue-700"><span class="total-a-display">0.00</span> บ. (<span id="legPctA">0%</span>)</span>
+                            </div>
+                            <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
+                                <span class="flex items-center gap-2 font-medium text-slate-700"><span class="w-3 h-3 rounded-full bg-amber-500 shrink-0"></span>ต้นทุนคงที่ (B)</span>
+                                <span class="font-bold text-amber-700"><span class="total-b-display">0.00</span> บ. (<span id="legPctB">0%</span>)</span>
+                            </div>
+                            <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
+                                <span class="flex items-center gap-2 font-medium text-slate-700"><span class="w-3 h-3 rounded-full bg-purple-600 shrink-0"></span>ต้นทุนแฝง/ค่าแรง (C)</span>
+                                <span class="font-bold text-purple-700"><span class="total-c-display">0.00</span> บ. (<span id="legPctC">0%</span>)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== RIGHT COLUMN ==================== -->
+                <div class="space-y-5 min-w-0">
+                    <!-- 1) Profit Analysis & Status Banner Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">📊 ผลการวิเคราะห์กำไรและจุดคุ้มทุน</h3>
+
+                        <!-- Full-width Status Alert Banner -->
+                        <div id="statusBanner" class="w-full rounded-2xl p-4 border flex items-start gap-3 transition-colors">
+                            <span id="statusIcon" class="text-2xl leading-none shrink-0">💡</span>
+                            <div class="min-w-0">
+                                <div id="statusTitle" class="font-heading font-bold text-sm sm:text-base">รอข้อมูลราคาขาย</div>
+                                <div id="statusDesc" class="text-xs sm:text-sm opacity-90 mt-0.5 leading-relaxed">กรอกต้นทุนและราคาขายจริงเพื่อดูผลการวิเคราะห์</div>
+                            </div>
+                        </div>
+
+                        <!-- 2x2 Metric Cards Grid -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+                                <div class="text-xs font-semibold text-slate-500">ต้นทุนต่อ<span class="unit-label">หน่วย</span></div>
+                                <div id="sumUnitCost" class="text-xl font-bold text-slate-800 font-heading mt-1">0.00 บ.</div>
+                            </div>
+                            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+                                <div class="text-xs font-semibold text-slate-500">กำไรสุทธิต่อ<span class="unit-label">หน่วย</span></div>
+                                <div id="profitPerUnit" class="text-xl font-bold text-emerald-700 font-heading mt-1">0.00 บ.</div>
+                                <div class="text-xs text-slate-500 mt-0.5">คิดเป็นกำไร: <span id="actualMarginPct" class="font-bold">0.0%</span></div>
+                            </div>
+                            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+                                <div class="text-xs font-semibold text-slate-500">รายได้รวมเมื่อขายหมด</div>
+                                <div id="totalRevenue" class="text-xl font-bold text-slate-800 font-heading mt-1">0.00 บ.</div>
+                            </div>
+                            <div class="bg-emerald-50 rounded-xl p-4 border border-emerald-200">
+                                <div class="text-xs font-semibold text-emerald-700">กำไรสุทธิรวมเมื่อขายหมด</div>
+                                <div id="totalNetProfit" class="text-xl font-bold text-emerald-800 font-heading mt-1">0.00 บ.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2) Break-even Point Card with Progress Bar -->
+                    <div class="bg-indigo-50/80 rounded-2xl border border-indigo-200 shadow-sm p-5 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm sm:text-base font-bold text-indigo-950">🎯 จุดคุ้มทุน (Break-even Point)</h3>
+                                <p class="text-xs text-indigo-700">จำนวนที่ต้องขายให้ได้เพื่อคืนต้นทุนรวมทั้งหมด (D)</p>
+                            </div>
+                            <div class="text-right">
+                                <div id="breakEvenDisplay" class="text-xl sm:text-2xl font-bold text-indigo-900 font-heading">-</div>
+                                <div id="breakEvenSub" class="text-xs text-indigo-600">จำนวนที่ต้องขาย</div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5 pt-1">
+                            <div class="flex items-center justify-between text-xs font-semibold text-indigo-800">
+                                <span>สัดส่วนจุดคุ้มทุนเทียบกับยอดผลิต</span>
+                                <span id="breakEvenPctText">0%</span>
+                            </div>
+                            <div class="w-full h-3.5 bg-white rounded-full overflow-hidden border border-indigo-200">
+                                <div id="breakEvenBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Back Button -->
+                    <div class="flex items-center justify-start">
+                        <button type="button" onclick="switchStep(3)"
+                            class="bg-white hover:bg-slate-100 text-slate-700 font-heading font-semibold text-sm rounded-xl px-4 py-2.5 border border-slate-200 shadow-xs transition">
+                            ← ย้อนกลับ: ต้นทุนแฝงและค่าแรง (C)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="text-center text-xs text-slate-400 py-4 px-4">
+        CostSmart — โปรแกรมวิเคราะห์ต้นทุนและตั้งราคาขาย • ข้อมูลถูกบันทึกอัตโนมัติในเบราว์เซอร์ของคุณ
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: RESET CONFIRMATION (No window.confirm) -->
+    <!-- ========================================================= -->
+    <div id="resetModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-xl overflow-hidden">
+            <div class="p-5 text-center space-y-2.5">
+                <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-2xl">⚠️</div>
+                <h3 class="font-heading font-bold text-lg text-slate-800">ยืนยันการล้างข้อมูล?</h3>
+                <p class="text-sm text-slate-500">รายการต้นทุนและตัวเลขทั้งหมดจะถูกลบออก เพื่อเริ่มต้นกรอกข้อมูลใหม่</p>
+            </div>
+            <div class="bg-slate-50 px-5 py-3.5 flex items-center justify-end gap-2 border-t border-slate-100">
+                <button type="button" onclick="closeResetModal()"
+                    class="bg-white hover:bg-slate-100 text-slate-700 font-heading font-semibold text-sm rounded-xl px-4 py-2 border border-slate-200 transition">
+                    ยกเลิก
+                </button>
+                <button type="button" id="btnConfirmReset"
+                    class="bg-rose-600 hover:bg-rose-700 text-white font-heading font-semibold text-sm rounded-xl px-4 py-2 transition">
+                    ล้างข้อมูลเลย
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-800 text-white text-sm font-heading font-medium px-4 py-3 rounded-xl shadow-lg"></div>
+
+    <!-- ========================================================= -->
+    <!-- APPLICATION LOGIC (JAVASCRIPT) -->
+    <!-- ========================================================= -->
+    <script>
+        'use strict';
+
+        const STORAGE_KEY = 'costsmart_v3_state';
+        let nextRowId = Date.now();
+        let toastTimer = null;
+
+        // Safe math helpers
+        function safeNum(val, fallback = 0) {
+            const n = parseFloat(val);
+            return Number.isFinite(n) ? n : fallback;
+        }
+        function safeDiv(num, den) {
+            const n = safeNum(num, 0);
+            const d = safeNum(den, 0);
+            if (d <= 0) return 0;
+            const res = n / d;
+            return Number.isFinite(res) ? res : 0;
+        }
+        function fmt(val, decimals = 2) {
+            return safeNum(val, 0).toLocaleString('th-TH', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+        function escHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        // Empty State Factory
+        function createEmptyState() {
+            return {
+                activeStep: 1,
+                productName: '',
+                groupName: '',
+                classLevel: '',
+                yieldQty: 20,
+                unitName: 'ชิ้น',
+                variableItems: [
+                    { id: ++nextRowId, name: '', buyPrice: 0, buyQty: 1, usedQty: 1 }
+                ],
+                fixedItems: [
+                    { id: ++nextRowId, name: '', price: 0, qty: 1 }
+                ],
+                labor: {
+                    dailyWage: 355,
+                    stdHours: 8,
+                    workHours: 2
+                },
+                hiddenItems: [
+                    { id: ++nextRowId, name: '', amount: 0 }
+                ],
+                targetMargin: 50,
+                actualPrice: 0
+            };
+        }
+
+        // 4 Exact Worksheet Presets
+        const PRESETS = {
+            omelette: {
+                productName: 'ข้าวไข่เจียวใจฟู',
+                groupName: 'กลุ่มตัวอย่าง',
+                classLevel: 'ม.5',
+                yieldQty: 30,
+                unitName: 'ถ้วย',
+                variableItems: [
+                    { name: 'ไข่ไก่สด เบอร์ 2 (1 แผง 30 ฟอง)', buyPrice: 125, buyQty: 30, usedQty: 30 },
+                    { name: 'ข้าวหอมมะลิหุงสุก (สำหรับ 30 ถ้วย)', buyPrice: 90, buyQty: 30, usedQty: 30 },
+                    { name: 'หมูสับ/ไส้กรอกไก่', buyPrice: 60, buyQty: 1, usedQty: 1 },
+                    { name: 'ต้นหอมสด/ผักซอย', buyPrice: 10, buyQty: 1, usedQty: 1 },
+                    { name: 'เครื่องปรุงรส (น้ำปลา, ซอสฝาเขียว)', buyPrice: 20, buyQty: 1, usedQty: 1 },
+                    { name: 'น้ำมันพืชสำหรับทอดไข่ (1 ลิตร)', buyPrice: 52, buyQty: 1, usedQty: 1 },
+                    { name: 'ถ้วยกระดาษใส่ข้าว (30 ใบ)', buyPrice: 45, buyQty: 30, usedQty: 30 },
+                    { name: 'ช้อนพลาสติกสั้น (30 คัน)', buyPrice: 15, buyQty: 30, usedQty: 30 },
+                    { name: 'ซอสพริก/ซอสมะเขือเทศขวดบีบ', buyPrice: 25, buyQty: 1, usedQty: 1 }
+                ],
+                fixedItems: [
+                    { name: 'ค่าเช่าล็อกร้านค้าตลาดนัดโรงเรียน', price: 50, qty: 1 },
+                    { name: 'ค่าแก๊สหุงต้ม', price: 25, qty: 1 }
+                ],
+                labor: { dailyWage: 355, stdHours: 8, workHours: 2.5 },
+                hiddenItems: [
+                    { name: 'ค่าน้ำประปาและน้ำยาล้างจาน', amount: 15 }
+                ],
+                targetMargin: 50,
+                actualPrice: 35
+            },
+            fries: {
+                productName: 'เฟรนช์ฟรายส์กร๊อบกรอบ',
+                groupName: 'กลุ่มตัวอย่าง',
+                classLevel: 'ม.5',
+                yieldQty: 10,
+                unitName: 'ถ้วย',
+                variableItems: [
+                    { name: 'เฟรนช์ฟรายส์แช่แข็ง (1 กก.)', buyPrice: 89, buyQty: 1, usedQty: 1 },
+                    { name: 'ผงปรุงรสชีส/บาร์บีคิว (100 กรัม)', buyPrice: 35, buyQty: 1, usedQty: 1 },
+                    { name: 'ซอสมะเขือเทศ/ซอสพริก', buyPrice: 25, buyQty: 1, usedQty: 1 },
+                    { name: 'ถ้วยกระดาษใส่ของทอด (10 ใบ)', buyPrice: 15, buyQty: 10, usedQty: 10 },
+                    { name: 'ไม้จิ้มอาหาร (ห่อเล็ก)', buyPrice: 10, buyQty: 1, usedQty: 1 },
+                    { name: 'น้ำมันปาล์มสำหรับทอด (1 ลิตร)', buyPrice: 48, buyQty: 1, usedQty: 1 },
+                    { name: 'กระดาษซับน้ำมันอาหาร', buyPrice: 20, buyQty: 1, usedQty: 1 }
+                ],
+                fixedItems: [
+                    { name: 'ค่าเช่าล็อกร้านค้าตลาดนัดโรงเรียน', price: 50, qty: 1 },
+                    { name: 'ค่าแก๊สหุงต้ม (ประเมินต่อรอบขาย)', price: 20, qty: 1 }
+                ],
+                labor: { dailyWage: 355, stdHours: 8, workHours: 2 },
+                hiddenItems: [
+                    { name: 'ค่าน้ำมันรถไปซื้อวัตถุดิบ', amount: 30 }
+                ],
+                targetMargin: 40,
+                actualPrice: 60
+            },
+            meatball: {
+                productName: 'ลูกชิ้นทอดน้ำจิ้มเด็ด',
+                groupName: 'กลุ่มตัวอย่าง',
+                classLevel: 'ม.5',
+                yieldQty: 25,
+                unitName: 'ไม้',
+                variableItems: [
+                    { name: 'ลูกชิ้นหมู (ถุง 1 กก. ~100 ลูก)', buyPrice: 120, buyQty: 1, usedQty: 1 },
+                    { name: 'น้ำจิ้มลูกชิ้นมะขามเปียก (1 กก.)', buyPrice: 45, buyQty: 1, usedQty: 1 },
+                    { name: 'แตงกวาและผักชีเคียง', buyPrice: 20, buyQty: 1, usedQty: 1 },
+                    { name: 'ไม้เสียบลูกชิ้น (1 ห่อเล็ก)', buyPrice: 15, buyQty: 1, usedQty: 1 },
+                    { name: 'ถุงพลาสติกรองแก้ว/ถุงหูหิ้ว', buyPrice: 15, buyQty: 1, usedQty: 1 },
+                    { name: 'น้ำมันปาล์มสำหรับทอด (1 ลิตร)', buyPrice: 48, buyQty: 1, usedQty: 1 }
+                ],
+                fixedItems: [
+                    { name: 'ค่าเช่าล็อกร้านค้าตลาดนัดโรงเรียน', price: 50, qty: 1 },
+                    { name: 'ค่าแก๊สหุงต้ม', price: 20, qty: 1 }
+                ],
+                labor: { dailyWage: 355, stdHours: 8, workHours: 1.5 },
+                hiddenItems: [
+                    { name: 'กระดาษทิชชูหน้าร้าน', amount: 12 },
+                    { name: 'ค่าน้ำมันรถไปซื้อวัตถุดิบ', amount: 20 }
+                ],
+                targetMargin: 40,
+                actualPrice: 25
+            },
+            yum: {
+                productName: 'ยำมาม่ารวมมิตร',
+                groupName: 'กลุ่มตัวอย่าง',
+                classLevel: 'ม.5',
+                yieldQty: 15,
+                unitName: 'ถ้วย',
+                variableItems: [
+                    { name: 'บะหมี่กึ่งสำเร็จรูป (15 ซอง)', buyPrice: 90, buyQty: 15, usedQty: 15 },
+                    { name: 'หมูสับ (300 กรัม)', buyPrice: 45, buyQty: 300, usedQty: 300 },
+                    { name: 'ไส้กรอกไก่และปูอัด', buyPrice: 50, buyQty: 1, usedQty: 1 },
+                    { name: 'ผักสด (ขึ้นฉ่าย, มะเขือเทศ, หอมใหญ่)', buyPrice: 25, buyQty: 1, usedQty: 1 },
+                    { name: 'มะนาวสดและพริกขี้หนู', buyPrice: 25, buyQty: 1, usedQty: 1 },
+                    { name: 'น้ำปลาและน้ำตาลทรายทำน้ำยำ', buyPrice: 15, buyQty: 1, usedQty: 1 },
+                    { name: 'ถ้วยกระดาษ (15 ใบ)', buyPrice: 30, buyQty: 15, usedQty: 15 },
+                    { name: 'ส้อมพลาสติก (15 คัน)', buyPrice: 10, buyQty: 15, usedQty: 15 }
+                ],
+                fixedItems: [
+                    { name: 'ค่าเช่าล็อกร้านค้าตลาดนัดโรงเรียน', price: 50, qty: 1 },
+                    { name: 'ค่าแก๊สและน้ำสำหรับลวกเส้น', price: 20, qty: 1 }
+                ],
+                labor: { dailyWage: 355, stdHours: 8, workHours: 2 },
+                hiddenItems: [
+                    { name: 'ค่าน้ำมันรถไปจ่ายตลาด', amount: 30 },
+                    { name: 'ถุงมือพลาสติกสำหรับทำอาหาร', amount: 15 }
+                ],
+                targetMargin: 45,
+                actualPrice: 50
+            }
+        };
+
+        // Load & Save State
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return createEmptyState();
+                return Object.assign(createEmptyState(), JSON.parse(raw));
+            } catch (e) {
+                return createEmptyState();
+            }
+        }
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        let state = loadState();
+
+        // Toast Helper
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+
+        // Modal Helpers
+        function openResetModal() {
+            document.getElementById('resetModal').classList.remove('hidden');
+        }
+        function closeResetModal() {
+            document.getElementById('resetModal').classList.add('hidden');
+        }
+
+        // Preset Dropdown Helpers
+        function togglePresetMenu() {
+            const menu = document.getElementById('presetMenu');
+            const chevron = document.getElementById('presetChevron');
+            const isHidden = menu.classList.toggle('hidden');
+            chevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+        }
+        function closePresetMenu() {
+            const menu = document.getElementById('presetMenu');
+            const chevron = document.getElementById('presetChevron');
+            if (menu) menu.classList.add('hidden');
+            if (chevron) chevron.style.transform = 'rotate(0deg)';
+        }
+
+        // =========================================================
+        // TAB SWITCHING
+        // =========================================================
+        function switchStep(step) {
+            state.activeStep = step;
+            saveState();
+
+            const styles = {
+                1: { on: 'bg-blue-600 text-white shadow-sm', bOn: 'bg-white text-blue-700', off: 'text-slate-600 hover:bg-blue-50 hover:text-blue-700', bOff: 'bg-blue-100 text-blue-700' },
+                2: { on: 'bg-amber-500 text-white shadow-sm', bOn: 'bg-white text-amber-700', off: 'text-slate-600 hover:bg-amber-50 hover:text-amber-700', bOff: 'bg-amber-100 text-amber-700' },
+                3: { on: 'bg-purple-600 text-white shadow-sm', bOn: 'bg-white text-purple-700', off: 'text-slate-600 hover:bg-purple-50 hover:text-purple-700', bOff: 'bg-purple-100 text-purple-700' },
+                4: { on: 'bg-emerald-600 text-white shadow-sm', bOn: 'bg-white text-emerald-700', off: 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-700', bOff: 'bg-emerald-100 text-emerald-700' }
+            };
+
+            for (let i = 1; i <= 4; i++) {
+                const panel = document.getElementById(`panel-${i}`);
+                const tab = document.getElementById(`tab-${i}`);
+                if (!panel || !tab) continue;
+                const badge = tab.querySelector('.tab-badge');
+                const s = styles[i];
+                if (i === step) {
+                    panel.classList.remove('hidden');
+                    tab.className = `step-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-heading font-semibold transition ${s.on}`;
+                    badge.className = `w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold tab-badge ${s.bOn}`;
+                } else {
+                    panel.classList.add('hidden');
+                    tab.className = `step-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-heading font-semibold transition ${s.off}`;
+                    badge.className = `w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold tab-badge ${s.bOff}`;
+                }
+            }
+        }
+
+        // =========================================================
+        // RENDER DYNAMIC TABLES
+        // =========================================================
+        function renderVariableRows() {
+            const box = document.getElementById('variableRows');
+            if (!state.variableItems.length) {
+                box.innerHTML = `<div class="py-6 text-center text-sm text-slate-400">ยังไม่มีรายการ กดปุ่ม "+ เพิ่มรายการวัตถุดิบ" ด้านล่าง</div>`;
+                return;
+            }
+            box.innerHTML = state.variableItems.map((item, idx) => {
+                const up = safeDiv(item.buyPrice, item.buyQty);
+                const tot = up * safeNum(item.usedQty, 0);
+                return `
+                <div class="py-3 px-2 grid grid-cols-2 md:grid-cols-12 gap-2.5 items-center hover:bg-slate-50/70">
+                    <div class="col-span-2 md:col-span-4">
+                        <label class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">รายการวัตถุดิบ #${idx + 1}</label>
+                        <input type="text" value="${escHtml(item.name)}" placeholder="เช่น ไข่ไก่, ถ้วยกระดาษ..."
+                            oninput="updateVar(${idx}, 'name', this.value)"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                    </div>
+                    <div class="col-span-1 md:col-span-2">
+                        <label class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">ราคาซื้อ (บาท)</label>
+                        <input type="number" min="0" step="0.01" value="${item.buyPrice === 0 ? '' : item.buyPrice}" placeholder="0"
+                            oninput="updateVar(${idx}, 'buyPrice', this.value)"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-right font-medium focus:outline-none focus:ring-2 focus:ring-blue-400">
+                    </div>
+                    <div class="col-span-1 md:col-span-2">
+                        <label class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">ปริมาณที่ได้</label>
+                        <input type="number" min="0" step="0.01" value="${item.buyQty === 0 ? '' : item.buyQty}" placeholder="1"
+                            oninput="updateVar(${idx}, 'buyQty', this.value)"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-right focus:outline-none focus:ring-2 focus:ring-blue-400">
+                    </div>
+                    <div class="col-span-1 md:col-span-1">
+                        <label class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">ราคา/หน่วย</label>
+                        <div id="var-up-${idx}" class="w-full rounded-xl bg-blue-50 border border-blue-100 px-2 py-2 text-xs sm:text-sm text-right font-medium text-blue-700 truncate">${fmt(up)}</div>
+                    </div>
+                    <div class="col-span-1 md:col-span-1">
+                        <label class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">ใช้จริง</label>
+                        <input type="number" min="0" step="0.01" value="${item.usedQty === 0 ? '' : item.usedQty}" placeholder="1"
+                            oninput="updateVar(${idx}, 'usedQty', this.value)"
+                            class="w-full rounded-xl border border-blue-300 px-2.5 py-2 text-sm text-right font-bold text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-400">
+                    </div>
+                    <div class="col-span-1 md:col-span-1">
+                        <label class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">คิดเป็นเงิน</label>
+                        <div id="var-tot-${idx}" class="w-full rounded-xl bg-slate-100 px-2 py-2 text-sm text-right font-bold text-slate-800">${fmt(tot)}</div>
+                    </div>
+                    <div class="col-span-1 md:col-span-1 flex justify-end md:justify-center items-end">
+                        <button type="button" onclick="removeVarRow(${idx})" title="ลบรายการ"
+                            class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function updateVar(idx, field, val) {
+            if (!state.variableItems[idx]) return;
+            state.variableItems[idx][field] = field === 'name' ? val : safeNum(val, 0);
+            const item = state.variableItems[idx];
+            const up = safeDiv(item.buyPrice, item.buyQty);
+            const tot = up * safeNum(item.usedQty, 0);
+            const upEl = document.getElementById(`var-up-${idx}`);
+            const totEl = document.getElementById(`var-tot-${idx}`);
+            if (upEl) upEl.textContent = fmt(up);
+            if (totEl) totEl.textContent = fmt(tot);
+            recalculateAll();
+        }
+        function addVariableRow() {
+            state.variableItems.push({ id: ++nextRowId, name: '', buyPrice: 0, buyQty: 1, usedQty: 1 });
+            renderVariableRows();
+            recalculateAll();
+        }
+        function removeVarRow(idx) {
+            state.variableItems.splice(idx, 1);
+            renderVariableRows();
+            recalculateAll();
+        }
+
+        function renderFixedRows() {
+            const box = document.getElementById('fixedRows');
+            if (!state.fixedItems.length) {
+                box.innerHTML = `<div class="py-6 text-center text-sm text-slate-400">ยังไม่มีรายการ กดปุ่ม "+ เพิ่มรายการต้นทุนคงที่" ด้านล่าง</div>`;
+                return;
+            }
+            box.innerHTML = state.fixedItems.map((item, idx) => {
+                const tot = safeNum(item.price, 0) * safeNum(item.qty, 0);
+                return `
+                <div class="py-3 px-2 grid grid-cols-2 md:grid-cols-12 gap-3 items-center hover:bg-slate-50/70">
+                    <div class="col-span-2 md:col-span-5">
+                        <label class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">รายการต้นทุนคงที่ #${idx + 1}</label>
+                        <input type="text" value="${escHtml(item.name)}" placeholder="เช่น ค่าเช่าล็อก, ค่าแก๊ส..."
+                            oninput="updateFixed(${idx}, 'name', this.value)"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </div>
+                    <div class="col-span-1 md:col-span-2">
+                        <label class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">ราคา/หน่วย (บาท)</label>
+                        <input type="number" min="0" step="0.01" value="${item.price === 0 ? '' : item.price}" placeholder="0"
+                            oninput="updateFixed(${idx}, 'price', this.value)"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-right font-medium focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </div>
+                    <div class="col-span-1 md:col-span-2">
+                        <label class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">จำนวน (วัน/รอบ)</label>
+                        <input type="number" min="0" step="0.5" value="${item.qty === 0 ? '' : item.qty}" placeholder="1"
+                            oninput="updateFixed(${idx}, 'qty', this.value)"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-right focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </div>
+                    <div class="col-span-1 md:col-span-2">
+                        <label class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">คิดเป็นเงิน</label>
+                        <div id="fix-tot-${idx}" class="w-full rounded-xl bg-amber-50 border border-amber-100 px-3 py-2 text-sm text-right font-bold text-amber-900">${fmt(tot)}</div>
+                    </div>
+                    <div class="col-span-1 md:col-span-1 flex justify-end md:justify-center items-end">
+                        <button type="button" onclick="removeFixedRow(${idx})" title="ลบรายการ"
+                            class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function updateFixed(idx, field, val) {
+            if (!state.fixedItems[idx]) return;
+            state.fixedItems[idx][field] = field === 'name' ? val : safeNum(val, 0);
+            const item = state.fixedItems[idx];
+            const totEl = document.getElementById(`fix-tot-${idx}`);
+            if (totEl) totEl.textContent = fmt(safeNum(item.price, 0) * safeNum(item.qty, 0));
+            recalculateAll();
+        }
+        function addFixedRow() {
+            state.fixedItems.push({ id: ++nextRowId, name: '', price: 0, qty: 1 });
+            renderFixedRows();
+            recalculateAll();
+        }
+        function removeFixedRow(idx) {
+            state.fixedItems.splice(idx, 1);
+            renderFixedRows();
+            recalculateAll();
+        }
+
+        function renderHiddenRows() {
+            const box = document.getElementById('hiddenRows');
+            if (!state.hiddenItems.length) {
+                box.innerHTML = `<div class="py-5 text-center text-sm text-slate-400">ยังไม่มีรายการต้นทุนแฝงอื่นๆ</div>`;
+                return;
+            }
+            box.innerHTML = state.hiddenItems.map((item, idx) => `
+                <div class="py-3 px-2 grid grid-cols-12 gap-3 items-center hover:bg-slate-50/70">
+                    <div class="col-span-12 md:col-span-8">
+                        <label class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">รายการต้นทุนแฝง #${idx + 1}</label>
+                        <input type="text" value="${escHtml(item.name)}" placeholder="เช่น ค่าน้ำมันรถ, ค่าน้ำ/ไฟ..."
+                            oninput="updateHidden(${idx}, 'name', this.value)"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400">
+                    </div>
+                    <div class="col-span-9 md:col-span-3">
+                        <label class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">จำนวนเงิน (บาท)</label>
+                        <input type="number" min="0" step="0.01" value="${item.amount === 0 ? '' : item.amount}" placeholder="0"
+                            oninput="updateHidden(${idx}, 'amount', this.value)"
+                            class="w-full rounded-xl border border-purple-200 px-3 py-2 text-sm text-right font-bold text-purple-900 focus:outline-none focus:ring-2 focus:ring-purple-400">
+                    </div>
+                    <div class="col-span-3 md:col-span-1 flex justify-end md:justify-center items-end">
+                        <button type="button" onclick="removeHiddenRow(${idx})" title="ลบรายการ"
+                            class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateHidden(idx, field, val) {
+            if (!state.hiddenItems[idx]) return;
+            state.hiddenItems[idx][field] = field === 'name' ? val : safeNum(val, 0);
+            recalculateAll();
+        }
+        function addHiddenRow() {
+            state.hiddenItems.push({ id: ++nextRowId, name: '', amount: 0 });
+            renderHiddenRows();
+            recalculateAll();
+        }
+        function removeHiddenRow(idx) {
+            state.hiddenItems.splice(idx, 1);
+            renderHiddenRows();
+            recalculateAll();
+        }
+
+        // =========================================================
+        // CORE CALCULATION ENGINE
+        // =========================================================
+        function computeMetrics() {
+            const totalA = state.variableItems.reduce((sum, item) => {
+                return sum + (safeDiv(item.buyPrice, item.buyQty) * safeNum(item.usedQty, 0));
+            }, 0);
+            const totalB = state.fixedItems.reduce((sum, item) => {
+                return sum + (safeNum(item.price, 0) * safeNum(item.qty, 0));
+            }, 0);
+            const hourlyRate = safeDiv(state.labor.dailyWage, state.labor.stdHours);
+            const totalLabor = hourlyRate * safeNum(state.labor.workHours, 0);
+            const otherHidden = state.hiddenItems.reduce((sum, item) => sum + safeNum(item.amount, 0), 0);
+            const totalC = totalLabor + otherHidden;
+            const totalD = totalA + totalB + totalC;
+
+            const yieldQty = safeNum(state.yieldQty, 0);
+            const unitCost = safeDiv(totalD, yieldQty);
+
+            const pctA = totalD > 0 ? (totalA / totalD) * 100 : 0;
+            const pctB = totalD > 0 ? (totalB / totalD) * 100 : 0;
+            const pctC = totalD > 0 ? (totalC / totalD) * 100 : 0;
+
+            const margin = Math.max(0, safeNum(state.targetMargin, 0));
+            const recommendedPrice = unitCost * (1 + margin / 100);
+            const roundedPrice = recommendedPrice > 0 ? Math.ceil(recommendedPrice) : 0;
+
+            const actualPrice = safeNum(state.actualPrice, 0);
+            const profitPerUnit = actualPrice - unitCost;
+            const actualMarginPct = unitCost > 0 ? ((profitPerUnit / unitCost) * 100) : 0;
+            const totalRevenue = actualPrice * yieldQty;
+            const totalNetProfit = totalRevenue - totalD;
+            const breakEvenUnits = (totalD > 0 && actualPrice > 0) ? Math.ceil(totalD / actualPrice) : 0;
+
+            return {
+                totalA, totalB, hourlyRate, totalLabor, otherHidden, totalC, totalD,
+                yieldQty, unitCost, pctA, pctB, pctC, margin, recommendedPrice, roundedPrice,
+                actualPrice, profitPerUnit, actualMarginPct, totalRevenue, totalNetProfit, breakEvenUnits
+            };
+        }
+
+        function recalculateAll() {
+            const m = computeMetrics();
+            const uLabel = (state.unitName || '').trim() || 'หน่วย';
+
+            document.querySelectorAll('.unit-label').forEach(el => el.textContent = uLabel);
+            document.querySelectorAll('.total-a-display').forEach(el => el.textContent = fmt(m.totalA));
+            document.querySelectorAll('.total-b-display').forEach(el => el.textContent = fmt(m.totalB));
+            document.querySelectorAll('.total-c-display').forEach(el => el.textContent = fmt(m.totalC));
+
+            // Sticky summary bar
+            document.getElementById('liveTotalA').textContent = fmt(m.totalA);
+            document.getElementById('liveTotalB').textContent = fmt(m.totalB);
+            document.getElementById('liveTotalC').textContent = fmt(m.totalC);
+            document.getElementById('liveTotalD').textContent = fmt(m.totalD);
+
+            const pA = `${m.pctA.toFixed(1)}%`;
+            const pB = `${m.pctB.toFixed(1)}%`;
+            const pC = `${m.pctC.toFixed(1)}%`;
+            document.getElementById('livePctA').textContent = pA;
+            document.getElementById('livePctB').textContent = pB;
+            document.getElementById('livePctC').textContent = pC;
+            document.getElementById('legPctA').textContent = pA;
+            document.getElementById('legPctB').textContent = pB;
+            document.getElementById('legPctC').textContent = pC;
+
+            // Labor displays
+            document.getElementById('hourlyRateDisplay').textContent = fmt(m.hourlyRate);
+            document.getElementById('totalLaborDisplay').textContent = fmt(m.totalLabor);
+
+            // Donut chart (r=68 => C ≈ 427.2566)
+            const C = 2 * Math.PI * 68;
+            const lenA = (m.pctA / 100) * C;
+            const lenB = (m.pctB / 100) * C;
+            const lenC = (m.pctC / 100) * C;
+            const segA = document.getElementById('segA');
+            const segB = document.getElementById('segB');
+            const segC = document.getElementById('segC');
+            segA.setAttribute('stroke-dasharray', `${lenA} ${C}`);
+            segA.setAttribute('stroke-dashoffset', '0');
+            segB.setAttribute('stroke-dasharray', `${lenB} ${C}`);
+            segB.setAttribute('stroke-dashoffset', `${-lenA}`);
+            segC.setAttribute('stroke-dasharray', `${lenC} ${C}`);
+            segC.setAttribute('stroke-dashoffset', `${-(lenA + lenB)}`);
+            document.getElementById('donutCenterTotal').textContent = fmt(m.totalD);
+
+            // Pricing & Analysis
+            document.getElementById('recommendedPrice').textContent = fmt(m.recommendedPrice);
+            document.getElementById('btnRoundedVal').textContent = fmt(m.roundedPrice, 0);
+            window.__latestRoundedPrice = m.roundedPrice;
+
+            document.getElementById('sumUnitCost').textContent = `${fmt(m.unitCost)} บ.`;
+            const pUnitEl = document.getElementById('profitPerUnit');
+            pUnitEl.textContent = `${fmt(m.profitPerUnit)} บ.`;
+            pUnitEl.className = `text-xl font-bold font-heading mt-1 ${m.profitPerUnit < 0 ? 'text-rose-600' : 'text-emerald-700'}`;
+            document.getElementById('actualMarginPct').textContent = `${m.actualMarginPct.toFixed(1)}%`;
+            document.getElementById('totalRevenue').textContent = `${fmt(m.totalRevenue)} บ.`;
+
+            const netEl = document.getElementById('totalNetProfit');
+            netEl.textContent = `${fmt(m.totalNetProfit)} บ.`;
+            netEl.className = `text-xl font-bold font-heading mt-1 ${m.totalNetProfit < 0 ? 'text-rose-600' : 'text-emerald-800'}`;
+
+            // Break-even & Progress Bar
+            const beEl = document.getElementById('breakEvenDisplay');
+            const beSub = document.getElementById('breakEvenSub');
+            const beBar = document.getElementById('breakEvenBar');
+            const bePctText = document.getElementById('breakEvenPctText');
+
+            if (m.totalD <= 0) {
+                beEl.textContent = `0 ${uLabel}`;
+                beSub.textContent = 'ยังไม่มีต้นทุน';
+                beBar.style.width = '0%';
+                beBar.className = 'h-full bg-indigo-600 rounded-full transition-all duration-300';
+                bePctText.textContent = '0%';
+            } else if (m.actualPrice <= 0) {
+                beEl.textContent = '-';
+                beSub.textContent = 'กรอกราคาขายจริง';
+                beBar.style.width = '0%';
+                beBar.className = 'h-full bg-slate-400 rounded-full transition-all duration-300';
+                bePctText.textContent = '-';
+            } else {
+                beEl.textContent = `${m.breakEvenUnits.toLocaleString('th-TH')} ${uLabel}`;
+                const ratioPct = m.yieldQty > 0 ? (m.breakEvenUnits / m.yieldQty) * 100 : 100;
+                const clampedPct = Math.min(100, Math.max(0, ratioPct));
+                beBar.style.width = `${clampedPct.toFixed(1)}%`;
+                bePctText.textContent = `${ratioPct.toFixed(1)}%`;
+
+                if (m.yieldQty > 0 && m.breakEvenUnits > m.yieldQty) {
+                    beSub.textContent = `เกินยอดผลิต (${m.yieldQty} ${uLabel}) — ขาดทุน`;
+                    beBar.className = 'h-full bg-rose-500 rounded-full transition-all duration-300';
+                } else {
+                    beSub.textContent = `จากทั้งหมด ${m.yieldQty} ${uLabel}`;
+                    beBar.className = 'h-full bg-indigo-600 rounded-full transition-all duration-300';
+                }
+            }
+
+            // Status Banner
+            const banner = document.getElementById('statusBanner');
+            const icon = document.getElementById('statusIcon');
+            const title = document.getElementById('statusTitle');
+            const desc = document.getElementById('statusDesc');
+
+            if (m.totalD <= 0 || m.yieldQty <= 0) {
+                banner.className = 'w-full rounded-2xl p-4 border flex items-start gap-3 bg-slate-50 border-slate-200 text-slate-700';
+                icon.textContent = '💡';
+                title.textContent = 'รอข้อมูลต้นทุนและจำนวนผลิต';
+                desc.textContent = 'กรุณากรอกต้นทุนและจำนวนที่ผลิตได้เพื่อดูผลการวิเคราะห์';
+            } else if (m.actualPrice <= 0 || m.actualPrice < m.unitCost) {
+                banner.className = 'w-full rounded-2xl p-4 border flex items-start gap-3 bg-rose-50 border-rose-300 text-rose-800';
+                icon.textContent = '🚨';
+                title.textContent = 'ขาดทุน! ควรปรับราคาขายหรือลดต้นทุน';
+                desc.textContent = `ราคาขายจริง (${fmt(m.actualPrice)} บ.) ต่ำกว่าต้นทุนต่อหน่วย (${fmt(m.unitCost)} บ.) หากขายหมดจะขาดทุน ${fmt(Math.abs(m.totalNetProfit))} บาท`;
+            } else if (m.actualMarginPct < 20) {
+                banner.className = 'w-full rounded-2xl p-4 border flex items-start gap-3 bg-amber-50 border-amber-300 text-amber-900';
+                icon.textContent = '⚠️';
+                title.textContent = 'กำไรค่อนข้างน้อย (ต่ำกว่า 20%)';
+                desc.textContent = `ได้กำไร ${m.actualMarginPct.toFixed(1)}% (${fmt(m.profitPerUnit)} บ./${uLabel}) ควรเผื่อกรณีสินค้าเสียหายหรือขายไม่หมด`;
+            } else {
+                banner.className = 'w-full rounded-2xl p-4 border flex items-start gap-3 bg-emerald-50 border-emerald-300 text-emerald-900';
+                icon.textContent = '✅';
+                title.textContent = 'ราคาเหมาะสม มีกำไรดี';
+                desc.textContent = `ได้กำไรสุทธิ ${m.actualMarginPct.toFixed(1)}% (${fmt(m.profitPerUnit)} บ./${uLabel}) หากขายหมดรอบนี้จะได้กำไรรวม ${fmt(m.totalNetProfit)} บาท`;
+            }
+
+            saveState();
+        }
+
+        // =========================================================
+        // HYDRATE UI & LOAD PRESETS
+        // =========================================================
+        function hydrateUI() {
+            document.getElementById('productName').value = state.productName || '';
+            document.getElementById('groupName').value = state.groupName || '';
+            document.getElementById('classLevel').value = state.classLevel || '';
+            document.getElementById('yieldQty').value = state.yieldQty || '';
+            document.getElementById('unitName').value = state.unitName || '';
+
+            document.getElementById('dailyWage').value = state.labor.dailyWage ?? 355;
+            document.getElementById('stdHours').value = state.labor.stdHours ?? 8;
+            document.getElementById('workHours').value = state.labor.workHours ?? 0;
+
+            const marginVal = state.targetMargin ?? 50;
+            document.getElementById('marginInput').value = marginVal;
+            document.getElementById('marginSlider').value = Math.min(200, Math.max(0, marginVal));
+            document.getElementById('actualPrice').value = state.actualPrice === 0 ? '' : state.actualPrice;
+
+            renderVariableRows();
+            renderFixedRows();
+            renderHiddenRows();
+            switchStep(state.activeStep || 1);
+            recalculateAll();
+        }
+
+        function setMargin(pct) {
+            state.targetMargin = pct;
+            document.getElementById('marginInput').value = pct;
+            document.getElementById('marginSlider').value = Math.min(200, Math.max(0, pct));
+            recalculateAll();
+        }
+
+        function loadPreset(key) {
+            const p = PRESETS[key];
+            if (!p) return;
+            state = {
+                activeStep: state.activeStep || 1,
+                productName: p.productName,
+                groupName: p.groupName,
+                classLevel: p.classLevel || '',
+                yieldQty: p.yieldQty,
+                unitName: p.unitName,
+                variableItems: p.variableItems.map(i => ({ ...i, id: ++nextRowId })),
+                fixedItems: p.fixedItems.map(i => ({ ...i, id: ++nextRowId })),
+                labor: { ...p.labor },
+                hiddenItems: p.hiddenItems.map(i => ({ ...i, id: ++nextRowId })),
+                targetMargin: p.targetMargin,
+                actualPrice: p.actualPrice
+            };
+            closePresetMenu();
+            hydrateUI();
+            showToast(`โหลดโจทย์ตัวอย่าง "${p.productName}" เรียบร้อยแล้ว`);
+        }
+
+        // =========================================================
+        // RENDER DONUT CHART TO PNG DATA URL FOR PDF
+        // =========================================================
+        function renderDonutToDataURL(m) {
+            const canvas = document.createElement('canvas');
+            const size = 360;
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            const cx = size / 2;
+            const cy = size / 2;
+            const radius = 128;
+            const lineWidth = 46;
+
+            // Base ring
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = lineWidth;
+            ctx.stroke();
+
+            const segments = [
+                { pct: m.pctA, color: '#2563eb' },
+                { pct: m.pctB, color: '#f59e0b' },
+                { pct: m.pctC, color: '#9333ea' }
+            ];
+
+            let startAngle = -Math.PI / 2;
+            segments.forEach(seg => {
+                if (seg.pct > 0) {
+                    const sweep = (seg.pct / 100) * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, radius, startAngle, startAngle + sweep);
+                    ctx.strokeStyle = seg.color;
+                    ctx.lineWidth = lineWidth;
+                    ctx.stroke();
+                    startAngle += sweep;
+                }
+            });
+
+            // Center text
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#64748b';
+            ctx.font = '600 22px Sarabun, sans-serif';
+            ctx.fillText('ต้นทุนรวม (D)', cx, cy - 30);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '700 34px Prompt, sans-serif';
+            ctx.fillText(fmt(m.totalD), cx, cy + 6);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '500 20px Sarabun, sans-serif';
+            ctx.fillText('บาท', cx, cy + 38);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        // =========================================================
+        // EXPORT FULL PDF USING html2pdf.js
+        // =========================================================
+        async function exportFullPDF() {
+            const btn = document.getElementById('btnExportPdf');
+            const btnText = document.getElementById('pdfBtnText');
+
+            if (typeof html2pdf === 'undefined') {
+                showToast('ไม่พบไลบรารีสร้าง PDF กรุณาตรวจสอบอินเทอร์เน็ต');
+                return;
+            }
+
+            btn.disabled = true;
+            btnText.textContent = 'กำลังสร้างไฟล์ PDF...';
+
+            const m = computeMetrics();
+            const prodName = (state.productName || '').trim() || 'ไม่ระบุชื่อสินค้า';
+            const grpName = (state.groupName || '').trim() || '-';
+            const clsLevel = (state.classLevel || '').trim() || '-';
+            const uLabel = (state.unitName || '').trim() || 'หน่วย';
+            const dateStr = new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
+            const safeFileName = prodName.replace(/[\\/:*?"<>|\s]+/g, '_');
+            const chartDataUrl = renderDonutToDataURL(m);
+
+            const varRowsHtml = state.variableItems.map((item, i) => {
+                const up = safeDiv(item.buyPrice, item.buyQty);
+                const tot = up * safeNum(item.usedQty, 0);
+                return `
+                    <tr>
+                        <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:center;">${i + 1}</td>
+                        <td style="padding:5px 7px;border:1px solid #cbd5e1;">${escHtml(item.name || '-')}</td>
+                        <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;">${fmt(item.buyPrice)}</td>
+                        <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;">${item.buyQty}</td>
+                        <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;">${fmt(up)}</td>
+                        <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;">${item.usedQty}</td>
+                        <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;font-weight:600;">${fmt(tot)}</td>
+                    </tr>`;
+            }).join('');
+
+            const fixRowsHtml = state.fixedItems.map((item, i) => {
+                const tot = safeNum(item.price, 0) * safeNum(item.qty, 0);
+                return `
+                    <tr>
+                        <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:center;">${i + 1}</td>
+                        <td style="padding:5px 7px;border:1px solid #cbd5e1;">${escHtml(item.name || '-')}</td>
+                        <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;">${fmt(item.price)}</td>
+                        <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;">${item.qty}</td>
+                        <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;font-weight:600;">${fmt(tot)}</td>
+                    </tr>`;
+            }).join('');
+
+            const hidRowsHtml = state.hiddenItems.map((item, i) => `
+                <tr>
+                    <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:center;">${i + 2}</td>
+                    <td style="padding:5px 7px;border:1px solid #cbd5e1;">${escHtml(item.name || '-')}</td>
+                    <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;font-weight:600;">${fmt(item.amount)}</td>
+                </tr>`).join('');
+
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.75);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:24px;';
+
+            const reportEl = document.createElement('div');
+            reportEl.style.cssText = 'width:760px;background:#ffffff;color:#0f172a;padding:26px 30px;font-family:"Sarabun",sans-serif;font-size:13px;line-height:1.45;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,0.3);';
+
+            reportEl.innerHTML = `
+                <div style="border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;">
+                    <div>
+                        <div style="font-family:'Prompt',sans-serif;font-size:19px;font-weight:700;color:#0f172a;">รายงานการวิเคราะห์ต้นทุนและตั้งราคาขาย</div>
+                        <div style="font-size:12.5px;color:#475569;margin-top:2px;">วิชาการงานอาชีพ (งานธุรกิจ) • CostSmart</div>
+                    </div>
+                    <div style="text-align:right;font-size:12px;color:#475569;">
+                        <div>วันที่: ${dateStr}</div>
+                    </div>
+                </div>
+
+                <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
+                    <div><strong>สินค้า/บริการ:</strong> ${escHtml(prodName)}</div>
+                    <div><strong>กลุ่ม/ผู้จัดทำ:</strong> ${escHtml(grpName)}</div>
+                    <div><strong>ระดับชั้น:</strong> ${escHtml(clsLevel)}</div>
+                    <div><strong>เป้าหมายการผลิต:</strong> ${m.yieldQty} ${escHtml(uLabel)} / รอบ</div>
+                </div>
+
+                <!-- Summary + Donut Chart Side-by-Side -->
+                <div style="font-family:'Prompt',sans-serif;font-size:14px;font-weight:700;color:#065f46;margin-bottom:8px;">สรุปโครงสร้างต้นทุนและการตั้งราคาขาย</div>
+                <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
+                    <tr>
+                        <td style="width:60%;vertical-align:top;padding-right:12px;">
+                            <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px;">
+                                <tr>
+                                    <td style="padding:7px 9px;border:1px solid #cbd5e1;background:#eff6ff;width:50%;">
+                                        <div style="color:#1d4ed8;font-size:11px;">1. ต้นทุนผันแปร (A)</div>
+                                        <div style="font-size:14px;font-weight:700;color:#1e3a8a;">${fmt(m.totalA)} บ. (${m.pctA.toFixed(1)}%)</div>
+                                    </td>
+                                    <td style="padding:7px 9px;border:1px solid #cbd5e1;background:#fffbeb;width:50%;">
+                                        <div style="color:#b45309;font-size:11px;">2. ต้นทุนคงที่ (B)</div>
+                                        <div style="font-size:14px;font-weight:700;color:#78350f;">${fmt(m.totalB)} บ. (${m.pctB.toFixed(1)}%)</div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:7px 9px;border:1px solid #cbd5e1;background:#faf5ff;">
+                                        <div style="color:#7e22ce;font-size:11px;">3. ต้นทุนแฝง/ค่าแรง (C)</div>
+                                        <div style="font-size:14px;font-weight:700;color:#581c87;">${fmt(m.totalC)} บ. (${m.pctC.toFixed(1)}%)</div>
+                                    </td>
+                                    <td style="padding:7px 9px;border:1px solid #cbd5e1;background:#1e293b;color:#ffffff;">
+                                        <div style="color:#cbd5e1;font-size:11px;">ต้นทุนรวมทั้งหมด (D)</div>
+                                        <div style="font-size:14px;font-weight:700;">${fmt(m.totalD)} บาท</div>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table style="width:100%;border-collapse:collapse;font-size:12px;">
+                                <tr>
+                                    <td style="padding:6px 9px;border:1px solid #cbd5e1;background:#f8fafc;"><strong>ต้นทุนต่อ${escHtml(uLabel)}:</strong></td>
+                                    <td style="padding:6px 9px;border:1px solid #cbd5e1;text-align:right;font-weight:700;">${fmt(m.unitCost)} บาท</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:6px 9px;border:1px solid #cbd5e1;background:#f8fafc;"><strong>ราคาขายแนะนำ (${m.margin}%):</strong></td>
+                                    <td style="padding:6px 9px;border:1px solid #cbd5e1;text-align:right;font-weight:700;">${fmt(m.recommendedPrice)} บาท</td>
+                                </tr>
+                                <tr style="background:#ecfdf5;color:#065f46;">
+                                    <td style="padding:6px 9px;border:1px solid #cbd5e1;"><strong>ราคาขายจริงที่กลุ่มตั้ง:</strong></td>
+                                    <td style="padding:6px 9px;border:1px solid #cbd5e1;text-align:right;font-weight:700;font-size:13.5px;">${fmt(m.actualPrice)} บาท/${escHtml(uLabel)}</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:6px 9px;border:1px solid #cbd5e1;"><strong>กำไรสุทธิต่อ${escHtml(uLabel)}:</strong></td>
+                                    <td style="padding:6px 9px;border:1px solid #cbd5e1;text-align:right;font-weight:700;">${fmt(m.profitPerUnit)} บาท (${m.actualMarginPct.toFixed(1)}%)</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:6px 9px;border:1px solid #cbd5e1;"><strong>กำไรสุทธิรวมทั้งรอบ:</strong></td>
+                                    <td style="padding:6px 9px;border:1px solid #cbd5e1;text-align:right;font-weight:700;color:${m.totalNetProfit < 0 ? '#dc2626' : '#059669'};">${fmt(m.totalNetProfit)} บาท</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:6px 9px;border:1px solid #cbd5e1;"><strong>จุดคุ้มทุน (คืนทุน D):</strong></td>
+                                    <td style="padding:6px 9px;border:1px solid #cbd5e1;text-align:right;font-weight:700;">${m.breakEvenUnits > 0 ? m.breakEvenUnits + ' ' + escHtml(uLabel) : '-'}</td>
+                                </tr>
+                            </table>
+                        </td>
+
+                        <td style="width:40%;vertical-align:top;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;padding:10px;text-align:center;">
+                            <div style="font-family:'Prompt',sans-serif;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px;">สัดส่วนโครงสร้างต้นทุนทั้งหมด</div>
+                            <img src="${chartDataUrl}" alt="สัดส่วนโครงสร้างต้นทุนทั้งหมด" style="width:168px;height:168px;display:block;margin:0 auto 8px auto;" />
+                            <div style="text-align:left;font-size:11px;line-height:1.6;">
+                                <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#2563eb;margin-right:5px;"></span>ผันแปร (A): <strong>${fmt(m.totalA)} บ. (${m.pctA.toFixed(1)}%)</strong></div>
+                                <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#f59e0b;margin-right:5px;"></span>คงที่ (B): <strong>${fmt(m.totalB)} บ. (${m.pctB.toFixed(1)}%)</strong></div>
+                                <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#9333ea;margin-right:5px;"></span>แฝง/ค่าแรง (C): <strong>${fmt(m.totalC)} บ. (${m.pctC.toFixed(1)}%)</strong></div>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+
+                <!-- Table 1: Variable Cost -->
+                <div style="font-family:'Prompt',sans-serif;font-size:13px;font-weight:700;color:#1d4ed8;margin-bottom:5px;">1. ตารางต้นทุนผันแปร (Variable Cost — A)</div>
+                <table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:11.5px;">
+                    <thead>
+                        <tr style="background:#eff6ff;color:#1e3a8a;">
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;width:34px;">ที่</th>
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;text-align:left;">รายการวัตถุดิบ / บรรจุภัณฑ์</th>
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;width:75px;">ราคาซื้อ</th>
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;width:60px;">ที่ได้</th>
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;width:70px;">ราคา/หน่วย</th>
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;width:60px;">ใช้จริง</th>
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;width:82px;">เป็นเงิน (บ.)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${varRowsHtml}
+                        <tr style="background:#f1f5f9;font-weight:700;">
+                            <td colspan="6" style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;">รวมต้นทุนผันแปรทั้งหมด (A)</td>
+                            <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;color:#1d4ed8;">${fmt(m.totalA)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Table 2: Fixed Cost -->
+                <div style="font-family:'Prompt',sans-serif;font-size:13px;font-weight:700;color:#b45309;margin-bottom:5px;">2. ตารางต้นทุนคงที่ (Fixed Cost — B)</div>
+                <table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:11.5px;">
+                    <thead>
+                        <tr style="background:#fffbeb;color:#78350f;">
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;width:34px;">ที่</th>
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;text-align:left;">รายการค่าใช้จ่ายคงที่</th>
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;width:85px;">ราคา/หน่วย</th>
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;width:75px;">จำนวน</th>
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;width:90px;">เป็นเงิน (บ.)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${fixRowsHtml}
+                        <tr style="background:#f1f5f9;font-weight:700;">
+                            <td colspan="4" style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;">รวมต้นทุนคงที่ทั้งหมด (B)</td>
+                            <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;color:#b45309;">${fmt(m.totalB)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Table 3: Hidden Cost & Labor -->
+                <div style="font-family:'Prompt',sans-serif;font-size:13px;font-weight:700;color:#7e22ce;margin-bottom:5px;">3. ตารางต้นทุนแฝงและค่าแรงงาน (Hidden Cost — C)</div>
+                <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
+                    <thead>
+                        <tr style="background:#faf5ff;color:#581c87;">
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;width:34px;">ที่</th>
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;text-align:left;">รายการต้นทุนแฝง / ค่าแรงงาน</th>
+                            <th style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;width:105px;">จำนวนเงิน (บ.)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:center;">1</td>
+                            <td style="padding:5px 7px;border:1px solid #cbd5e1;">ค่าแรงงาน (ค่าแรง ${state.labor.dailyWage} บ./${state.labor.stdHours} ชม. = ${fmt(m.hourlyRate)} บ./ชม. × ${state.labor.workHours} ชม.)</td>
+                            <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;font-weight:600;">${fmt(m.totalLabor)}</td>
+                        </tr>
+                        ${hidRowsHtml}
+                        <tr style="background:#f1f5f9;font-weight:700;">
+                            <td colspan="2" style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;">รวมต้นทุนแฝงและค่าแรงทั้งหมด (C)</td>
+                            <td style="padding:5px 7px;border:1px solid #cbd5e1;text-align:right;color:#7e22ce;">${fmt(m.totalC)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+
+            overlay.appendChild(reportEl);
+            document.body.appendChild(overlay);
+
+            await new Promise(resolve => setTimeout(resolve, 250));
+
+            try {
+                const opt = {
+                    margin: [8, 8, 8, 8],
+                    filename: `CostSmart_${safeFileName}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true, logging: false },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                };
+                await html2pdf().set(opt).from(reportEl).save();
+                showToast(`ดาวน์โหลดไฟล์ CostSmart_${safeFileName}.pdf เรียบร้อยแล้ว`);
+            } catch (err) {
+                console.error('PDF Export Error:', err);
+                showToast('เกิดข้อผิดพลาดในการสร้าง PDF กรุณาลองใหม่อีกครั้ง');
+            } finally {
+                if (overlay.parentNode) {
+                    document.body.removeChild(overlay);
+                }
+                btn.disabled = false;
+                btnText.textContent = 'ดาวน์โหลด PDF';
+            }
+        }
+
+        // =========================================================
+        // EVENT LISTENERS & INIT
+        // =========================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('productName').addEventListener('input', e => { state.productName = e.target.value; saveState(); });
+            document.getElementById('groupName').addEventListener('input', e => { state.groupName = e.target.value; saveState(); });
+            document.getElementById('classLevel').addEventListener('input', e => { state.classLevel = e.target.value; saveState(); });
+
+            document.getElementById('yieldQty').addEventListener('input', e => {
+                state.yieldQty = safeNum(e.target.value, 0);
+                recalculateAll();
+            });
+            document.getElementById('unitName').addEventListener('input', e => { state.unitName = e.target.value; recalculateAll(); });
+
+            document.getElementById('dailyWage').addEventListener('input', e => { state.labor.dailyWage = safeNum(e.target.value, 0); recalculateAll(); });
+            document.getElementById('stdHours').addEventListener('input', e => { state.labor.stdHours = safeNum(e.target.value, 0); recalculateAll(); });
+            document.getElementById('workHours').addEventListener('input', e => { state.labor.workHours = safeNum(e.target.value, 0); recalculateAll(); });
+
+            document.getElementById('marginInput').addEventListener('input', e => {
+                const val = safeNum(e.target.value, 0);
+                state.targetMargin = val;
+                document.getElementById('marginSlider').value = Math.min(200, Math.max(0, val));
+                recalculateAll();
+            });
+            document.getElementById('marginSlider').addEventListener('input', e => {
+                const val = safeNum(e.target.value, 0);
+                state.targetMargin = val;
+                document.getElementById('marginInput').value = val;
+                recalculateAll();
+            });
+
+            document.getElementById('actualPrice').addEventListener('input', e => { state.actualPrice = safeNum(e.target.value, 0); recalculateAll(); });
+
+            document.getElementById('btnApplyRounded').addEventListener('click', () => {
+                const rp = window.__latestRoundedPrice || 0;
+                state.actualPrice = rp;
+                document.getElementById('actualPrice').value = rp;
+                recalculateAll();
+                showToast(`ตั้งราคาขายจริงเป็น ${rp} บาทแล้ว`);
+            });
+
+            document.getElementById('btnReset').addEventListener('click', openResetModal);
+            document.getElementById('btnConfirmReset').addEventListener('click', () => {
+                state = createEmptyState();
+                hydrateUI();
+                closeResetModal();
+                showToast('ล้างข้อมูลทั้งหมดเรียบร้อยแล้ว');
+            });
+
+            document.getElementById('resetModal').addEventListener('click', e => {
+                if (e.target.id === 'resetModal') closeResetModal();
+            });
+
+            document.addEventListener('click', e => {
+                const wrapper = document.getElementById('presetDropdownWrapper');
+                if (wrapper && !wrapper.contains(e.target)) {
+                    closePresetMenu();
+                }
+            });
+
+            hydrateUI();
+        });
+    </script>
+</body>
+</html>
