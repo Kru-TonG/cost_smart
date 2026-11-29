@@ -100,6 +100,14 @@
                         </button>
                         <div id="presetMenu" class="hidden absolute left-0 sm:left-auto sm:right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-40">
                             <div class="px-3.5 py-1.5 text-[11px] font-semibold text-slate-400 border-b border-slate-100">เลือกเมนูตัวอย่างจากใบงาน</div>
+                            <button type="button" onclick="loadPreset('matcha')"
+                                class="w-full text-left px-3.5 py-2.5 text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-800 flex items-center gap-2 transition">
+                                <span>🍵</span>
+                                <div>
+                                    <div class="font-semibold">มัทฉะ (กรณีศึกษา)</div>
+                                    <div class="text-[11px] text-slate-400">ผลิต 1 แก้ว • กำไร 50%</div>
+                                </div>
+                            </button>
                             <button type="button" onclick="loadPreset('omelette')"
                                 class="w-full text-left px-3.5 py-2.5 text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-800 flex items-center gap-2 transition">
                                 <span>🍳</span>
@@ -722,8 +730,29 @@
             };
         }
 
-        // 4 Exact Worksheet Presets
+        // Worksheet Presets
         const PRESETS = {
+            matcha: {
+                productName: 'มัทฉะ',
+                groupName: 'กรณีศึกษา',
+                classLevel: 'ม.5',
+                yieldQty: 1,
+                unitName: 'แก้ว',
+                variableItems: [
+                    { name: 'ผงมัทฉะ (แบบถุง 100 กรัม)', buyPrice: 256, buyQty: 100, usedQty: 2 },
+                    { name: 'แก้ว + หลอด (แบบแพ็ก 50 ชุด)', buyPrice: 99, buyQty: 50, usedQty: 1 }
+                ],
+                fixedItems: [
+                    { name: 'ค่าเช่าที่ตลาดนัด', price: 50, qty: 1 },
+                    { name: 'ค่าเสื่อมชุดชงมัทฉะ', price: 20, qty: 1 }
+                ],
+                labor: { dailyWage: 355, stdHours: 8, workHours: 1 },
+                hiddenItems: [
+                    { name: 'ค่าน้ำ-ค่าไฟ / น้ำยาล้างแก้ว', amount: 10 }
+                ],
+                targetMargin: 50,
+                actualPrice: 25
+            },
             omelette: {
                 productName: 'ข้าวไข่เจียวใจฟู',
                 groupName: 'กลุ่มตัวอย่าง',
